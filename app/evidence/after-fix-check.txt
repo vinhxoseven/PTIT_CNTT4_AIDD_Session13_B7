@@ -1,0 +1,29 @@
+# Bằng chứng kiểm tra sau khi sửa (After Fix)
+
+## 1. `npm test` (node --test)
+- Lệnh: `npm.cmd test`
+- Kết quả: 27/27 tests pass (0 fail, 0 skipped):
+  - `Booking API`: 14/14 pass
+  - `date helpers`: 7/7 pass
+  - `Booking API safety`: 6/6 pass
+
+## 2. `npm run build` (vite build)
+- Lệnh: `npm.cmd run build`
+- Kết quả: Build thành công (`34 modules transformed`, xuất `dist/index.html`, `dist/assets/index-CgUUFkXM.css`, `dist/assets/index-3a7HUVuh.js`).
+
+## 3. Kiểm tra API thực tế sau khi gỡ `DELETE /api/bookings/:id`
+- `DELETE http://localhost:5191/api/bookings/1` -> HTTP **404** (route xóa cứng đã bị gỡ bỏ).
+- `PATCH http://localhost:5191/api/bookings/1/cancel` (`{"scope":"single"}`) -> `ok=True, cancelledIds=1`.
+- `GET http://localhost:5191/api/bookings?owner=Nam`:
+```
+id title          status   
+-- -----          ------   
+ 1 Họp nhóm tuần  cancelled
+ 2 Demo cho khách booked   
+```
+(Lịch id 1 chỉ đổi trạng thái thành `cancelled`, không bị xóa dòng).
+
+## 4. Kiểm tra `useMemo` trong `src/MyBookingsView.jsx`
+- Đã sửa dependency array từ `[statusFilter, loading]` thành `[bookings, statusFilter]`.
+- Khi `handleConfirmCancel` gọi `setBookings(...)` đổi `status` của lịch thành `'cancelled'`, `visibleBookings` được tính lại ngay lập tức theo `statusFilter` hiện tại (nếu đang lọc `Đã đặt`, lịch vừa hủy biến mất khỏi danh sách ngay).
+- Đã gỡ bỏ `handleDelete` và nút `Xóa` ở thẻ `Đã hủy`.

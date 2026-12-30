@@ -1,0 +1,27 @@
+# Bằng chứng kiểm tra trước khi sửa (Before Fix)
+
+## 1. Kết quả `npm test` ban đầu
+- Lệnh: `npm.cmd test` (`node --test`)
+- Kết quả: 27/27 tests pass (3 suites: `Booking API` 14, `date helpers` 7, `Booking API safety` 6).
+- Nhận xét: Toàn bộ 27 test là test có sẵn, không phát hiện lỗi `useMemo` trong `src/MyBookingsView.jsx` và không kiểm tra `DELETE /api/bookings/:id`.
+
+## 2. Kiểm tra API thực tế trên `http://localhost:5191` (xác nhận code làm thừa)
+- Tạo lịch test `POST /api/bookings` ("Test Delete Extra", id = 4):
+```
+id title             status
+-- -----             ------
+ 4 Test Delete Extra booked
+```
+- Gọi `DELETE http://localhost:5191/api/bookings/4`:
+  - Kết quả trả về: `{ "ok": true }` (HTTP 200)
+  - Gọi lại `GET http://localhost:5191/api/bookings?owner=Nam`: chỉ còn id 1 và 2, bản ghi id 4 đã bị xóa vĩnh viễn khỏi SQLite dù đang ở trạng thái `booked`.
+
+## 3. Kiểm tra lỗi `useMemo` trong `src/MyBookingsView.jsx`
+- Dòng 13–16:
+```js
+const visibleBookings = useMemo(
+  () => bookings.filter((booking) => statusFilter === 'all' || booking.status === statusFilter),
+  [statusFilter, loading],
+);
+```
+- Khi gọi `handleConfirmCancel`, `setBookings` cập nhật `status` của lịch thành `'cancelled'` nhưng `statusFilter` và `loading` không đổi -> `visibleBookings` không tính lại -> lịch đã hủy vẫn còn trong danh sách `Đã đặt`.
